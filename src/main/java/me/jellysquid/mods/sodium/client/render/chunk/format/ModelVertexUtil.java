@@ -39,7 +39,7 @@ public class ModelVertexUtil {
         sl = (sl << 8) + 2048;
 
         int bl = light & 255;
-        bl = (bl << 8) + 2048;
+        bl = (bl << 8) + 2048 + ((light >> 8) & 255); // SoftWind effect id
 
         return (sl << 16) | bl;
     }
