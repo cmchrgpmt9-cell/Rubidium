@@ -32,6 +32,8 @@ float getFogFactor() {
 }
 #endif
 
+varying vec2 v_Water;
+
 void main() {
     // Block texture sample
     vec4 sampleBlockTex = texture2D(u_BlockTex, v_TexCoord);
@@ -43,6 +45,9 @@ void main() {
     vec4 diffuseColor = sampleBlockTex * sampleLightTex * v_Color;
 
 #ifdef USE_FOG
+    diffuseColor.rgb = mix(diffuseColor.rgb, u_FogColor.rgb, clamp(v_Water.x, 0.0, 0.5));
+    diffuseColor.a = clamp(diffuseColor.a + v_Water.y * 0.1, 0.0, 1.0);
+
     float fogFactor = clamp(getFogFactor(), 0.0, 1.0);
 
     gl_FragColor = mix(u_FogColor, diffuseColor, fogFactor);
