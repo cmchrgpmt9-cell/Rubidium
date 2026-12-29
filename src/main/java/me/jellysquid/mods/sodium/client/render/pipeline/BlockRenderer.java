@@ -19,7 +19,10 @@ import me.jellysquid.mods.sodium.client.util.color.ColorABGR;
 import me.jellysquid.mods.sodium.client.util.rand.XoRoShiRoRandom;
 import me.jellysquid.mods.sodium.client.world.biome.BlockColorsExtended;
 import me.jellysquid.mods.sodium.common.util.DirectionUtil;
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.LeavesBlock;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.color.block.BlockColorProvider;
 import net.minecraft.client.color.block.BlockColors;
@@ -196,12 +199,29 @@ public class BlockRenderer {
             float u = src.getTexU(srcIndex);
             float v = src.getTexV(srcIndex);
 
-            int lm = light.lm[srcIndex];
+            // SoftWind: 1 = leaves, 2 = plants (bottom stays still unless it continues a plant below)
+            int effect = 0;
+
+            if (state.getBlock() instanceof LeavesBlock) {
+                effect = 1;
+            } else if (isSwayingPlant(state.getBlock())
+                    && (src.getY(srcIndex) > 0.5F || world.getBlockState(pos.down()).getBlock() == state.getBlock())) {
+                effect = 2;
+            }
+
+            int lm = (light.lm[srcIndex] & 0x00FF00FF) | (effect << 8);
 
             sink.writeQuad(x, y, z, color, u, v, lm);
         }
 
         addSpriteData(src, renderData);
+    }
+
+    private static boolean isSwayingPlant(Block block) {
+        return block == Blocks.GRASS || block == Blocks.TALL_GRASS || block == Blocks.FERN
+                || block == Blocks.LARGE_FERN || block == Blocks.DANDELION || block == Blocks.POPPY
+                || block == Blocks.WHEAT || block == Blocks.CARROTS || block == Blocks.POTATOES
+                || block == Blocks.SUGAR_CANE;
     }
 
     private void addSpriteData(ModelQuadView src, ChunkRenderData.Builder renderData) {

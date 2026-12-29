@@ -1,5 +1,6 @@
 package me.jellysquid.mods.sodium.client.render.pipeline;
 
+import net.minecraft.tag.FluidTags;
 import me.jellysquid.mods.sodium.client.model.light.LightMode;
 import me.jellysquid.mods.sodium.client.model.light.LightPipeline;
 import me.jellysquid.mods.sodium.client.model.light.LightPipelineProvider;
@@ -122,6 +123,11 @@ public class FluidRenderer {
 
         boolean rendered = false;
 
+        // SoftWind: only the open water surface moves
+        this.waving = fluidState.isIn(FluidTags.WATER)
+                && !world.getFluidState(this.scratchPos.set(posX, posY + 1, posZ)).getFluid().matchesType(fluid);
+        this.topFace = false;
+
         float h1 = this.getCornerHeight(world, posX, posY, posZ, fluidState.getFluid());
         float h2 = this.getCornerHeight(world, posX, posY, posZ + 1, fluidState.getFluid());
         float h3 = this.getCornerHeight(world, posX + 1, posY, posZ + 1, fluidState.getFluid());
@@ -199,6 +205,7 @@ public class FluidRenderer {
             this.setVertex(quad, 3, 1.0F, h4, 0.0f, u4, v4);
 
             this.calculateQuadColors(quad, world, pos, lighter, Direction.UP, 1.0F, hc);
+            this.topFace = true;
             this.flushQuad(buffers, quad, facing, false);
 
             if (fluidState.method_15756(world, this.scratchPos.set(posX, posY + 1, posZ))) {
@@ -210,6 +217,7 @@ public class FluidRenderer {
                 this.flushQuad(buffers, quad, ModelQuadFacing.DOWN, true);
             }
 
+            this.topFace = false;
             rendered = true;
         }
 
@@ -366,6 +374,9 @@ public class FluidRenderer {
         }
     }
 
+    private boolean waving;
+    private boolean topFace;
+
     private void flushQuad(ChunkModelBuffers buffers, ModelQuadView quad, ModelQuadFacing facing, boolean flip) {
         int vertexIdx, lightOrder;
 
@@ -390,7 +401,9 @@ public class FluidRenderer {
             float u = quad.getTexU(i);
             float v = quad.getTexV(i);
 
-            int light = this.quadLightData.lm[vertexIdx];
+            // SoftWind: 3 = water surface, 4 = top edge of a water side face
+            int effect = this.waving && y > 0.01F ? (this.topFace ? 3 : 4) : 0;
+            int light = (this.quadLightData.lm[vertexIdx] & 0x00FF00FF) | (effect << 8);
 
             sink.writeQuad(x, y, z, color, u, v, light);
 
