@@ -3,7 +3,9 @@ package me.jellysquid.mods.sodium.client.render.chunk.shader;
 import me.jellysquid.mods.sodium.client.gl.shader.GlProgram;
 import me.jellysquid.mods.sodium.client.gl.device.RenderDevice;
 import me.jellysquid.mods.sodium.client.render.GameRendererContext;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.Identifier;
 import org.lwjgl.opengl.GL20C;
 import org.lwjgl.system.MemoryStack;
@@ -22,6 +24,7 @@ public class ChunkProgram extends GlProgram {
     private final int uTextureScale;
     private final int uBlockTex;
     private final int uLightTex;
+    private final int uWind;
 
     // The fog shader component used by this program in order to setup the appropriate GL state
     private final ChunkShaderFogComponent fogShader;
@@ -35,8 +38,14 @@ public class ChunkProgram extends GlProgram {
         this.uLightTex = this.getUniformLocation("u_LightTex");
         this.uModelScale = this.getUniformLocation("u_ModelScale");
         this.uTextureScale = this.getUniformLocation("u_TextureScale");
+        this.uWind = this.getUniformLocation("u_Wind");
 
         this.fogShader = fogShaderFunction.apply(this);
+    }
+
+    private static float wrap(double value) {
+        double period = 40.0 * Math.PI;
+        return (float) (((value % period) + period) % period);
     }
 
     public void setup(MatrixStack matrixStack, float modelScale, float textureScale) {
@@ -45,6 +54,11 @@ public class ChunkProgram extends GlProgram {
 
         GL20C.glUniform3f(this.uModelScale, modelScale, modelScale, modelScale);
         GL20C.glUniform2f(this.uTextureScale, textureScale, textureScale);
+
+        // SoftWind: all wave frequencies are multiples of 0.05, so 40 * PI wraps without a jump
+        Vec3d camera = MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
+        GL20C.glUniform4f(this.uWind, wrap(camera.x), wrap(camera.y), wrap(camera.z),
+                wrap(System.nanoTime() / 1.0e9));
 
         this.fogShader.setup();
 
